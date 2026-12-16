@@ -84,3 +84,5 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:900px){footer{gap:10px;flex-wrap:wrap}.index{flex-wrap:wrap;column-gap:13px}.ambience{gap:8px}}
 
 .cat-affection{position:fixed;pointer-events:none;z-index:2;transform:translate(-50%,-100%);font:18px/1 Georgia,serif;color:#af503e;text-shadow:0 0 3px #fff2df}
+.intro a.enter{pointer-events:auto;text-decoration:none}
+@media(max-width:620px){.intro a.enter{margin-top:16px}}
