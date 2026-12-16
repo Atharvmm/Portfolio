@@ -67,3 +67,20 @@ body:has(dialog[open]){overflow:hidden}
 #phone .app img{background:white;border:0;width:34px;height:34px;border-radius:8px;object-fit:contain;object-position:center;padding:5px}
 #phone .app{padding:9px 0}.contact-heading h2{font-size:30px}
 @media(max-height:550px){#detail #phone{width:min(275px,calc(100vw - 36px));aspect-ratio:auto;min-height:min(425px,90dvh);padding-top:52px;justify-content:flex-start}}
+
+.ambience{display:flex;align-items:center;gap:12px;margin-left:auto;white-space:nowrap}
+
+
+#carrom{width:min(482px,calc(100vw - 24px));padding:clamp(14px,3vw,26px);max-height:calc(100dvh - 18px);overflow:auto;border:1px solid #c3cabd;border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 22px 80px #16281e52}
+.carrom-header,.match,.game-foot,.striker-position{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.carrom-header h2{font:36px/1 var(--serif);letter-spacing:-.04em;margin:0}
+.carrom-header button{border:1px solid #a6b4a6;border-radius:50%;width:30px;height:30px;background:transparent;font:20px/1 system-ui}
+.match{font:11px var(--mono);color:#586254;margin:12px 0}
+#carrom canvas{display:block;width:min(100%,max(210px,calc(100dvh - 238px)));height:auto;aspect-ratio:1;margin:auto;touch-action:none;border-radius:7px;box-shadow:0 3px 9px #30231135;cursor:crosshair}
+#carrom canvas:focus-visible{outline:2px solid #607d66;outline-offset:3px}
+.striker-position{font-size:13px;margin:15px 0 8px}.striker-position input{width:57%;accent-color:#456652}
+.shot-status,.game-foot details p{font:13px/1.45 system-ui;color:#485b4d}.shot-status{min-height:19px;margin:8px 0}
+.game-foot{align-items:baseline;border-top:1px solid var(--line);padding-top:9px}.game-foot summary,.game-foot button{font:12px system-ui;cursor:pointer}.game-foot button{white-space:nowrap;background:transparent;border:0;text-decoration:underline;color:var(--rust)}.game-foot details p{max-width:36ch;margin:8px 0}
+@media(max-width:900px){footer{gap:10px;flex-wrap:wrap}.index{flex-wrap:wrap;column-gap:13px}.ambience{gap:8px}}
+
+.cat-affection{position:fixed;pointer-events:none;z-index:2;transform:translate(-50%,-100%);font:18px/1 Georgia,serif;color:#af503e;text-shadow:0 0 3px #fff2df}

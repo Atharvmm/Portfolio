@@ -1,9 +1,10 @@
+import { addCat } from './cat.js?v=5';
 import * as T from './studio/engine.js';
 import { vantages } from './layout.js';
-import { bindInteraction } from './interact.js?v=3';
+import { bindInteraction } from './interact.js?v=5';
 
 
-export async function createView(canvas, openHot) {
+export async function createView(canvas, openHot, sound) {
   const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
   const params = new URLSearchParams(location.search);
   const quality = params.get('quality');
@@ -46,7 +47,14 @@ export async function createView(canvas, openHot) {
   let needsRender=true;
   controls.addEventListener('change',()=>{needsRender=true;});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hover=bindInteraction({canvas,camera,root:model,openHot,raycaster:new T.Raycaster(),reduced});
+  let resident=null,catFrame=0;
+  addCat(scene,reduced,sound).then(cat=>{resident=cat;needsRender=true;}).catch(e=>console.warn('Cat model unavailable',e));
+  const hover=bindInteraction({canvas,camera,root:model,raycaster:new T.Raycaster(),reduced,
+    petDistance:ray=>resident?.hitDistance(ray)??Infinity,
+    openHot:id=>id==='pet'?resident?.pet():openHot(id)});
+  canvas.addEventListener('keydown',e=>{
+    if(e.key.toLowerCase()==='p'&&!e.repeat)resident?.pet();
+  });
   const views=vantages();
   views.desk={pos:[2,1.65,1.77],tgt:[.35,1.18,1.39]};
   views.masks={pos:[1.5,1.65,3.13],tgt:[.06,1.64,2.67]};
@@ -159,6 +167,10 @@ export async function createView(canvas, openHot) {
       if(u===1)flight=null;
     }
     controls.target.clamp(new T.Vector3(0,.1,0),new T.Vector3(4.4,2.65,3.5));controls.update();hover.update(Math.min((now-last)/1000,.05));last=now;
+    if(resident && now-catFrame>=1000/24){
+      const dt=Math.min((now-catFrame)/1000,.08);catFrame=now;
+      if(resident.update(dt,camera,canvas))needsRender=true;
+    }
     if(needsRender||flight){for(const o of walls)o.visible=o.userData.wall==='left'?camera.position.x>-.02:camera.position.z>-.02;
       renderer.render(scene,camera);needsRender=false;}
     frameId=requestAnimationFrame(draw);

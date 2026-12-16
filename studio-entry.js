@@ -23,13 +23,19 @@ function menu(key){
   directory.showModal();
 }
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>menu(b.dataset.menu));
-function selectObject(id){if(id==='speaker')music.click();else openHot(id);}
+let carrom;
+async function playCarrom(){
+  const {createCarrom}=await import('./carrom.js');
+  carrom??=createCarrom($('#carrom'));
+  if(!$('#carrom').open)carrom();
+}
+function selectObject(id){if(id==='carrom'){playCarrom();return;}if(id==='speaker')music.click();else openHot(id);}
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectObject(b.dataset.open));
 directory.addEventListener('click',e=>{if(e.target===directory)directory.close();});
 async function explore(view='room'){
   try{
-    const {createView}=await import('./studio-view.js?v=3');
-    room=await createView($('#gl'),selectObject);
+    const {createView}=await import('./studio-view.js?v=5');
+    room=await createView($('#gl'),selectObject,roomSound);
     viewer.hidden=false;
     room.show(view);
     $('.room-preview').hidden=true;
@@ -44,8 +50,32 @@ async function explore(view='room'){
 $('#reset-view').onclick=()=>room?.go('room');
 const audio=new Audio('./public/audio/lofi.mp3');audio.preload='none';audio.loop=true;audio.volume=.32;
 const music=$('#music');
-function paintAudio(){music.setAttribute('aria-pressed',String(!audio.paused));music.setAttribute('aria-label',audio.paused?'Play the lo-fi':'Pause the lo-fi');}
-async function play(){try{await audio.play();localStorage.setItem('atharv-room-music','on');}catch{status.textContent='The lo-fi track could not play.';status.hidden=false;}}
+let soundContext,sample,voice;
+function prepareMeow(){
+  try{
+    soundContext??=new AudioContext();
+    soundContext.resume().catch(()=>{});
+    sample??=fetch('./public/audio/cat.mp3').then(r=>{
+      if(!r.ok)throw new Error('Cat sound unavailable');
+      return r.arrayBuffer();
+    }).then(bytes=>soundContext.decodeAudioData(bytes)).catch(()=>{sample=null;return null;});
+  }catch{/* Music remains available on devices without Web Audio. */}
+}
+const roomSound={
+  enabled:()=>!audio.paused&&!audio.ended,
+  async meow(){
+    const clip=await sample;
+    if(!clip||audio.paused||document.hidden||document.querySelector('dialog[open]'))return;
+    voice=soundContext.createBufferSource();
+    const gain=soundContext.createGain();
+    gain.gain.value=.23;voice.buffer=clip;voice.connect(gain);gain.connect(soundContext.destination);
+    const source=voice;
+    source.onended=()=>{source.disconnect();gain.disconnect();if(voice===source)voice=null;};
+    source.start();
+  }
+};
+function paintAudio(){if(audio.paused&&voice){voice.stop();voice=null;}music.setAttribute('aria-pressed',String(!audio.paused));music.setAttribute('aria-label',audio.paused?'Play lo-fi and room sounds':'Pause lo-fi and room sounds');}
+async function play(){prepareMeow();try{await audio.play();localStorage.setItem('atharv-room-music','on');}catch{status.textContent='The lo-fi track could not play.';status.hidden=false;}}
 music.onclick=()=>{if(audio.paused)play();else{audio.pause();localStorage.setItem('atharv-room-music','off');}};
 audio.onplay=audio.onpause=paintAudio;
 if(localStorage.getItem('atharv-room-music')==='on')addEventListener('click',e=>{if(!music.contains(e.target)&&audio.paused&&localStorage.getItem('atharv-room-music')==='on')play();},{once:true});

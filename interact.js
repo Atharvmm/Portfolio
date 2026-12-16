@@ -2,17 +2,19 @@
 import { BOOKS, CERTS, DRAMA, PHONE, SKILL_COPY } from './content.js';
 
 const NAMES = {
+  pet: 'Pet the cat',
+  carrom: 'Play carrom',
   pc: 'Work and Projects',
   phone: 'Phone',
   drama: DRAMA.title,
-  speaker: 'Play / pause lo-fi',
+  speaker: 'Play / pause lo-fi and room sounds',
   ...Object.fromEntries(Object.entries(BOOKS).map(([id, book]) => [id, book.title])),
   ...Object.fromEntries(Object.entries(SKILL_COPY).map(([id, row]) => [id, row.title])),
   ...Object.fromEntries(CERTS.map((cert) => [cert.id, cert.title])),
   ...Object.fromEntries(PHONE.map((app) => [app.name, app.name])),
 };
 
-export function bindInteraction({ canvas, camera, root, openHot, raycaster, reduced }) {
+export function bindInteraction({ canvas, camera, root, openHot, raycaster, reduced, petDistance=()=>Infinity }) {
   const tip = document.getElementById('tip');
   const hits = [];
   root.traverse((obj) => { if (obj.isMesh && obj.userData.hot) hits.push(obj); });
@@ -30,6 +32,7 @@ export function bindInteraction({ canvas, camera, root, openHot, raycaster, redu
     const visible=hits.filter(o=>o.visible);
     raycaster.setFromCamera(ndc,camera);
     const exact=raycaster.intersectObjects(visible,false)[0];
+    if(petDistance(raycaster.ray)<(exact?.distance??Infinity))return 'pet';
     if(exact)return exact.object.userData.hot;
     const smallTargets=visible.filter(o=>/^(cert-|book-)/.test(o.userData.hot));
     const radius=event.pointerType==='touch'?8:4;
