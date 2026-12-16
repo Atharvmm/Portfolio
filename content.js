@@ -25,7 +25,7 @@ export const SKILL_COPY = {
   'skill-msg': { title: 'Messaging and real time', lines: ['Kafka, GCP Pub/Sub, and WebSockets.'] },
   'skill-cloud': { title: 'Cloud and DevOps', lines: ['Google Cloud Platform, Amazon Web Services, Cloudflare, Docker, Kubernetes, Git, Jenkins, and Jira.'] },
   'skill-ml': { title: 'Machine learning and AI', lines: ['TensorFlow, CNNs, NLP, LLM prompting, and Unstructured IO.'] },
-  'skill-ai': { title: 'AI-assisted development', lines: ['Cursor, agentic coding tools, and automated workflows.'] },
+  'skill-ai': { title: 'AI-assisted development', lines: ['Cursor, Claude, Codex and automated workflows.'] },
 }
 
 export const BOOKS = {
