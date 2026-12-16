@@ -1,6 +1,6 @@
 import { BOOKS, CERTS, DRAMA, PHONE, SKILL_COPY, TREES } from './content.js';
-import { ZONES, getZone, setZone, zoneCity } from './lighting.js';
 
+const detail=document.getElementById('detail');
 const panel = document.getElementById('panel');
 const vscode = document.getElementById('vscode');
 const phone = document.getElementById('phone');
@@ -17,15 +17,13 @@ function closeAll() {
   panel.hidden = true;
   vscode.hidden = true;
   phone.hidden = true;
-  ask.hidden = true;
+  if(ask.open) ask.close();
 }
 
 export function openHot(id) {
   closeAll();
-  if (id === 'clock') {
-    openZones();
-    return;
-  }
+  detail.setAttribute('aria-label',id==='phone'?'Contact Atharv':'Portfolio details');
+  if(!detail.open) detail.showModal();
   if (id === 'pc') {
     vscode.hidden = false;
     renderCode();
@@ -40,28 +38,51 @@ export function openHot(id) {
     return;
   }
   if (id === 'drama') {
-    showPaper(DRAMA.title, DRAMA.lines);
+    showPaper(DRAMA.title, DRAMA.lines, 'Theatre');
     fly('masks', 1.5);
     return;
   }
   if (BOOKS[id]) {
-    showPaper(BOOKS[id].title, BOOKS[id].lines);
-    fly('books', 1.5);
+    showPaper(BOOKS[id].title, BOOKS[id].lines, 'Education',Object.keys(BOOKS),id);
+    fly('certs', 1.5);
     return;
   }
   if (SKILL_COPY[id]) {
-    showPaper(SKILL_COPY[id].title, SKILL_COPY[id].lines);
+    showPaper(SKILL_COPY[id].title, SKILL_COPY[id].lines, 'Skill library',Object.keys(SKILL_COPY),id);
     fly('shelf', 1.5);
     return;
   }
   const cert = CERTS.find((item) => item.id === id);
   if (cert) {
-    showPaper(cert.title, [cert.detail, 'The other frames on this wall are the rest of the short courses.']);
-    fly('certs', 1.5);
+    showPaper(cert.title, [cert.detail], 'Certificate',CERTS.map(c=>c.id),id);
+    fly('books', 1.5);
   }
 }
 
-function showPaper(title, lines) {
+function itemPager(items, selected, select) {
+  const index=items.indexOf(selected);
+  const nav=document.createElement('nav');
+  nav.className='item-pager';
+  nav.setAttribute('aria-label','Section items');
+  function button(label, step){
+    const el=document.createElement('button');
+    el.type='button';
+    el.textContent=label;
+    el.onclick=()=>{
+      const next=(index+step+items.length)%items.length;
+      select(items[next]);
+      const buttons=document.querySelector('dialog[open] .item-pager')?.querySelectorAll('button');
+      buttons?.[step<0?0:1]?.focus({preventScroll:true});
+    };
+    return el;
+  }
+  const count=document.createElement('span');
+  count.textContent=(index+1)+' / '+items.length;
+  nav.append(button('← Previous',-1),count,button('Next →',1));
+  return nav;
+}
+
+function showPaper(title, lines, section, items=[],id) {
   panel.hidden = false;
   panel.innerHTML = '';
   const head = document.createElement('div');
@@ -70,15 +91,18 @@ function showPaper(title, lines) {
   h.textContent = title;
   const close = document.createElement('button');
   close.type = 'button';
-  close.textContent = 'Back to the room';
-  close.addEventListener('click', () => { panel.hidden = true; fly('room', 1.4); });
-  head.append(h, close);
-  panel.append(head);
+  close.textContent = '×';close.setAttribute('aria-label','Close details');
+  close.addEventListener('click', () => detail.close());
+  const label=document.createElement('small');label.textContent=section;
+  head.append(label,close);
+  panel.append(head,h);
+  detail.setAttribute('aria-label',title);
   for (const line of lines) {
     const p = document.createElement('p');
     p.textContent = line;
     panel.append(p);
   }
+  if(items.length>1)panel.append(itemPager(items,id,openHot));
 }
 
 function renderCode() {
@@ -96,6 +120,9 @@ function renderCode() {
   }
   vscode.querySelector('[data-doc]').textContent = term.file ? term.file.body : tree.intro;
   vscode.querySelector('[data-tab]').textContent = term.file ? term.file.file : 'welcome';
+  const pager=vscode.querySelector('[data-file-pager]');
+  pager.replaceChildren();
+  if(term.file && tree.files.length>1)pager.append(itemPager(tree.files,term.file,file=>{term.file=file;renderCode();}));
   const log = vscode.querySelector('[data-log]');
   log.textContent = term.lines.join('\n');
   vscode.querySelector('[data-prompt]').textContent = `atharv@room ${tree.prompt} %`;
@@ -133,6 +160,7 @@ function runCommand(raw) {
 }
 
 function renderPhone() {
+  phone.querySelector('.phone-time').textContent=new Intl.DateTimeFormat('en',{hour:'numeric',minute:'2-digit',hour12:true}).format(new Date()).split(' ')[0];
   const grid = phone.querySelector('[data-apps]');
   grid.innerHTML = '';
   for (const app of PHONE) {
@@ -151,7 +179,7 @@ function renderPhone() {
 }
 
 function confirmLeave(app) {
-  ask.hidden = false;
+  ask.showModal();
   ask.querySelector('h3').textContent = app.kind === 'mail' ? 'Write to Atharv?' : `Open ${app.name}?`;
   ask.querySelector('p').textContent = app.kind === 'mail'
     ? 'This leaves the room and opens a mail to atharv.mundhe03@gmail.com.'
@@ -161,7 +189,7 @@ function confirmLeave(app) {
   go.onclick = () => {
     if (app.kind === 'mail') location.href = app.href;
     else window.open(app.href, '_blank', 'noopener');
-    ask.hidden = true;
+    if(ask.open) ask.close();
   };
 }
 
@@ -180,43 +208,10 @@ function complete(value) {
   return bits.join(' ');
 }
 
-function openZones() {
-  const box = document.getElementById('zones');
-  const button = document.getElementById('zone-btn');
-  box.hidden = false;
-  button.setAttribute('aria-expanded', 'true');
-  paintZones('');
-  box.querySelector('input').focus();
-}
-
-function closeZones() {
-  const box = document.getElementById('zones');
-  box.hidden = true;
-  document.getElementById('zone-btn').setAttribute('aria-expanded', 'false');
-}
-
-function paintZones(query) {
-  const list = document.querySelector('#zones [data-list]');
-  const q = query.trim().toLowerCase();
-  list.innerHTML = '';
-  for (const item of ZONES) {
-    if (q && !`${item.city} ${item.id}`.toLowerCase().includes(q)) continue;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'zone texty';
-    button.setAttribute('role', 'option');
-    button.setAttribute('aria-selected', String(item.id === getZone()));
-    button.textContent = `${item.city} · ${item.id}`;
-    button.addEventListener('click', () => { setZone(item.id); closeZones(); });
-    list.append(button);
-  }
-}
-
 export function mountUi() {
   document.querySelectorAll('[data-close]').forEach((button) => {
     button.addEventListener('click', () => {
-      button.closest('section, dialog, div.sheet, #vscode, #phone').hidden = true;
-      if (button.dataset.close === 'room') fly('room', 1.4);
+      detail.close();
     });
   });
   const input = vscode.querySelector('input');
@@ -253,19 +248,13 @@ export function mountUi() {
       input.value = complete(input.value);
     }
   });
-  const zoneBtn = document.getElementById('zone-btn');
-  const zoneBox = document.getElementById('zones');
-  zoneBtn.addEventListener('click', () => { if (zoneBox.hidden) openZones(); else closeZones(); });
-  zoneBox.querySelector('input').addEventListener('input', (event) => paintZones(event.target.value));
-  zoneBtn.title = zoneCity();
-  addEventListener('zone-change', () => { zoneBtn.title = zoneCity(); });
-  ask.querySelector('[data-stay]').addEventListener('click', () => { ask.hidden = true; });
-  addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    if (!zoneBox.hidden) { closeZones(); return; }
-    if (!ask.hidden) { ask.hidden = true; return; }
-    const open = [panel, vscode, phone].some((el) => !el.hidden);
-    if (open) { closeAll(); fly('room', 1.3); }
-  });
+  ask.querySelector('[data-stay]').onclick=()=>ask.close();
+  for(const modal of [ask,detail]){
+    modal.addEventListener('click',e=>{
+      const r=modal.getBoundingClientRect();
+      if(e.target===modal && (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))modal.close();
+    });
+  }
+  detail.addEventListener('close',()=>{closeAll();fly('room',.7);});
   renderCode();
 }

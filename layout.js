@@ -28,7 +28,6 @@ export const WALLS = {
 export const FURNITURE = {
   desk: { x: 0.32, z: 1.08, w: 0.62, d: 1.22, top: 0.74 },
   bed: { x: 3.72, z: 1.12, w: 1.16, d: 1.96 },
-  rug: { x: 2.15, z: 2.45, r: 0.68 },
   plant: { x: 2.58, z: 0.55 },
 };
 

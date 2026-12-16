@@ -57,26 +57,6 @@ function plasterMaps() {
   return { color, normal };
 }
 
-function rugTex() {
-  return canvasTex(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#c4a07a';
-    g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 4) {
-      g.strokeStyle = y % 8 === 0 ? 'rgba(90, 55, 30, 0.35)' : 'rgba(255, 236, 210, 0.18)';
-      g.beginPath();
-      g.moveTo(0, y);
-      g.lineTo(w, y);
-      g.stroke();
-    }
-    g.strokeStyle = '#6b4128';
-    g.lineWidth = 28;
-    g.strokeRect(18, 18, w - 36, h - 36);
-    g.strokeStyle = '#e6d3b4';
-    g.lineWidth = 8;
-    g.strokeRect(48, 48, w - 96, h - 96);
-  }, { aniso: 16 });
-}
-
 function clothTex(hex) {
   return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = hex;
@@ -235,14 +215,14 @@ const mat = {
   desk: new THREE.MeshStandardMaterial({ color: '#3a2a22', roughness: 0.58, metalness: 0.04 }),
   cloth: new THREE.MeshStandardMaterial({ map: clothTex('#2f4d73'), roughness: 0.92, metalness: 0 }),
   sheet: new THREE.MeshStandardMaterial({ map: clothTex('#f3efe6'), roughness: 0.9, metalness: 0 }),
-  rug: new THREE.MeshStandardMaterial({ map: rugTex(), roughness: 0.95, metalness: 0 }),
   metal: new THREE.MeshStandardMaterial({ color: '#c5c9ce', roughness: 0.32, metalness: 0.75 }),
   plant: new THREE.MeshStandardMaterial({ map: leafTex(), roughness: 0.7, metalness: 0, alphaTest: 0.45, side: THREE.DoubleSide }),
   pot: new THREE.MeshStandardMaterial({ color: '#c47a4a', roughness: 0.7, metalness: 0.02 }),
   dark: new THREE.MeshStandardMaterial({ color: '#1c1c1c', roughness: 0.45, metalness: 0.15 }),
   bezel: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.4, metalness: 0.3 }),
   screen: new THREE.MeshStandardMaterial({ map: editorTex(), emissive: '#ffffff', emissiveIntensity: 0.22, roughness: 0.42, metalness: 0.04 }),
-  shade: new THREE.MeshStandardMaterial({ color: '#f3d7a1', emissive: '#e7b15a', emissiveIntensity: 0.35, roughness: 0.5 }),
+  shade: new THREE.MeshStandardMaterial({ color: '#f3e2c4', emissive: '#e7b15a', emissiveIntensity: 0.18, roughness: 0.82, metalness: 0, side: THREE.DoubleSide }),
+  brass: new THREE.MeshStandardMaterial({ color: '#b7a27a', roughness: 0.38, metalness: 0.78 }),
   paper: new THREE.MeshStandardMaterial({ color: '#f6efe2', roughness: 0.85, metalness: 0 }),
   gold: new THREE.MeshStandardMaterial({ color: '#d7b56d', roughness: 0.4, metalness: 0.6 }),
 };
@@ -403,11 +383,18 @@ function buildDesk(group) {
   add(group, new RoundedBoxGeometry(0.28, 0.016, 0.1, 2, 0.004), mat.dark, d.x + 0.36, d.top + 0.012, d.z, { cast: false });
   add(group, new RoundedBoxGeometry(0.05, 0.012, 0.08, 2, 0.003), mat.dark, d.x + 0.42, d.top + 0.01, d.z - 0.16, { cast: false });
 
-  const lamp = hot(group, 'pc', d.x + 0.46, d.top, d.z + 0.18);
-  add(lamp, lathe([[0.04, 0], [0.045, 0.08], [0.02, 0.22], [0.09, 0.26], [0.11, 0.34], [0.04, 0.36]], 20), mat.shade, 0, 0, 0, { cast: false });
+  const lampX = d.x + 0.09;
+  const lampZ = d.z + 0.42;
+  const lamp = hot(group, 'pc', lampX, d.top, lampZ);
+  add(lamp, lathe([[0.052, 0], [0.056, 0.01], [0.034, 0.02], [0.016, 0.028]], 28), mat.brass, 0, 0, 0, { cast: false });
+  add(lamp, new THREE.CylinderGeometry(0.007, 0.009, 0.2, 12), mat.brass, 0, 0.13, 0, { cast: false });
+  add(lamp, lathe([[0.072, 0], [0.07, 0.012], [0.04, 0.085]], 28), mat.shade, 0, 0.25, 0, { cast: false });
+  const liner = new THREE.MeshStandardMaterial({ color: '#ffe0b0', emissive: '#ffb060', emissiveIntensity: 0.55, roughness: 0.6, side: THREE.BackSide });
+  add(lamp, lathe([[0.064, 0.008], [0.036, 0.078]], 24), liner, 0, 0.25, 0, { cast: false });
+  add(lamp, new THREE.SphereGeometry(0.014, 12, 8), new THREE.MeshStandardMaterial({ color: '#fff6dd', emissive: '#ffd48a', emissiveIntensity: 0.7, roughness: 0.35 }), 0, 0.29, 0, { cast: false });
   const spot = new THREE.SpotLight('#ffd2a4', 0, 3.2, 0.9, 1, 2);
-  spot.position.set(d.x + 0.46, d.top + 0.38, d.z + 0.18);
-  spot.target.position.set(d.x + 0.3, d.top + 0.02, d.z);
+  spot.position.set(lampX, d.top + 0.3, lampZ);
+  spot.target.position.set(d.x + 0.34, d.top + 0.02, d.z);
   spot.castShadow = false;
   group.add(spot, spot.target);
   buildChair(group, d);
@@ -460,8 +447,8 @@ function buildChair(group, d) {
 
 function buildBooks(group) {
   const d = FURNITURE.desk;
-  const x = d.x + 0.2;
-  const z = d.z - d.d / 2 + 0.18;
+  const x = d.x + 0.28;
+  const z = d.z - d.d / 2 + 0.2;
   const school = hot(group, 'book-school', x, d.top + 0.035, z);
   add(school, new RoundedBoxGeometry(0.22, 0.06, 0.3, 2, 0.008), new THREE.MeshStandardMaterial({ color: '#8e3d5c', roughness: 0.65 }), 0, 0, 0, { rot: [0, 0.4, 0] });
   add(school, new THREE.PlaneGeometry(0.18, 0.24), labelMat(labelTex('School')), 0, 0.034, 0, { rot: [-Math.PI / 2, 0, 0.4], cast: false });
@@ -623,8 +610,8 @@ function buildSpeaker(group) {
   const d = FURNITURE.desk;
   const bed = FURNITURE.bed;
   const g = new THREE.Group();
-  const sx = d.x + 0.22;
-  const sz = d.z + d.d / 2 - 0.14;
+  const sx = d.x + 0.36;
+  const sz = d.z + d.d / 2 - 0.2;
   g.position.set(sx, d.top + 0.075, sz);
   g.rotation.y = Math.atan2(bed.x - sx, bed.z - sz);
   g.name = 'speaker';
@@ -646,11 +633,6 @@ function buildSpeaker(group) {
   return g;
 }
 
-function buildRug(group) {
-  const r = FURNITURE.rug;
-  add(group, new THREE.CircleGeometry(r.r, 48), mat.rug, r.x, 0.012, r.z, { rot: [-Math.PI / 2, 0, 0.2], cast: false });
-}
-
 const daySky = new THREE.Color('#7eb6e0');
 const nightSky = new THREE.Color('#1a2744');
 const scratch = new THREE.Color();
@@ -660,7 +642,6 @@ export function buildScene() {
   group.name = 'room';
   buildShell(group);
   const win = buildWindow(group);
-  buildRug(group);
   buildShelves(group);
   const desk = buildDesk(group);
   buildBooks(group);

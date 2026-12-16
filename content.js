@@ -35,7 +35,7 @@ export const BOOKS = {
       'K. J. Somaiya College of Engineering, Mumbai. Somaiya Vidyavihar University.',
       'Bachelor of Technology in Computer Engineering, with Honours in Cyber Security and Forensics.',
       'CGPA 8.67 out of 10. Finished May 2025.',
-      'The certificates on the left wall are the short courses from those years.',
+      'The books on my desk hold my course certificates.',
     ],
   },
   'book-school': {
@@ -167,7 +167,7 @@ const room = {
   body: [
     'This room · the portfolio',
     '',
-    'A small bedroom built in three.js, open on one side so the three walls can be read at once. Scroll to come closer. Click a book, the monitor, a shelf, a certificate, the phone, or the masks.',
+    'A miniature bedroom modeled in Blender and exported to an interactive Three.js scene. Scroll to come closer. Click a book, the monitor, a skill shelf, an education frame, the phone, or the masks.',
     '',
     'The monitor is the work at Purplle and the projects beside it. The shelf is the toolkit. The phone is how to reach Atharv.',
   ].join('\n'),

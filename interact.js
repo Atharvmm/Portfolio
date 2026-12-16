@@ -2,10 +2,10 @@
 import { BOOKS, CERTS, DRAMA, PHONE, SKILL_COPY } from './content.js';
 
 const NAMES = {
-  pc: 'Purplle',
+  pc: 'Work and projects',
   phone: 'Phone',
   drama: DRAMA.title,
-  clock: 'Wall clock',
+  speaker: 'Play / pause lo-fi',
   ...Object.fromEntries(Object.entries(BOOKS).map(([id, book]) => [id, book.title])),
   ...Object.fromEntries(Object.entries(SKILL_COPY).map(([id, row]) => [id, row.title])),
   ...Object.fromEntries(CERTS.map((cert) => [cert.id, cert.title])),
@@ -27,9 +27,18 @@ export function bindInteraction({ canvas, camera, root, openHot, raycaster, redu
     const rect = canvas.getBoundingClientRect();
     ndc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(ndc, camera);
-    const found = raycaster.intersectObjects(hits, false);
-    return found.length ? found[0].object.userData.hot : null;
+    const visible=hits.filter(o=>o.visible);
+    raycaster.setFromCamera(ndc,camera);
+    const exact=raycaster.intersectObjects(visible,false)[0];
+    if(exact)return exact.object.userData.hot;
+    const smallTargets=visible.filter(o=>/^(cert-|book-)/.test(o.userData.hot));
+    const radius=event.pointerType==='touch'?8:4;
+    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+      raycaster.setFromCamera({x:ndc.x+2*radius*dx/rect.width,y:ndc.y+2*radius*dy/rect.height},camera);
+      const nearby=raycaster.intersectObjects(smallTargets,false)[0];
+      if(nearby)return nearby.object.userData.hot;
+    }
+    return null;
   }
 
   function placeTip(event, id) {
@@ -52,7 +61,7 @@ export function bindInteraction({ canvas, camera, root, openHot, raycaster, redu
     current = id;
   });
   canvas.addEventListener('pointerleave', () => { current = null; tip.hidden = true; canvas.style.cursor = ''; });
-  canvas.addEventListener('pointerdown', (event) => { press = [event.clientX, event.clientY, pick(event)]; });
+  canvas.addEventListener('pointerdown', (event) => { press = event.isPrimary ? [event.clientX, event.clientY, pick(event)] : null; });
   canvas.addEventListener('pointerup', (event) => {
     const id = press && Math.hypot(event.clientX - press[0], event.clientY - press[1]) <= 10 ? pick(event) : null;
     press = null;
