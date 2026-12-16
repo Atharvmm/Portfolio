@@ -35,14 +35,14 @@ export const BOOKS = {
       'K. J. Somaiya College of Engineering, Mumbai. Somaiya Vidyavihar University.',
       'Bachelor of Technology in Computer Engineering, with Honours in Cyber Security and Forensics.',
       'CGPA 8.67 out of 10. Finished May 2025.',
-      'The books on my desk hold my course certificates.',
+      'The books on my desk hold my other certificates.',
     ],
   },
   'book-school': {
     title: 'School and high school',
     lines: [
-      '10th Standard: 90%, board SSC, Maharashtra.',
-      '12th Standard: 95.5%, board SSC, Maharashtra.',
+      '10th Standard: 90%, SSC, Maharashtra.',
+      '12th Standard: 95.5%, HSC, Maharashtra.',
       'JEE Mains: 94.3%.',
     ],
   },
