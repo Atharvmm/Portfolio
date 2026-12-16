@@ -1,4 +1,4 @@
-import { addCat } from './cat.js?v=5';
+import { addCat } from './cat.js?v=6';
 import * as T from './studio/engine.js';
 import { vantages } from './layout.js';
 import { bindInteraction } from './interact.js?v=5';

@@ -35,7 +35,7 @@ export async function addCat(scene,reduced,sound){
   cat.position.set(route[0][0],floorY,route[0][1]);
   let yaw=.34,speed=0,stride=0,clock=0,dt=0,curl=0,petTime=0,look=0;
   let state=reduced?'nap':'pause',age=0,duration=random(1.8,3.5),segment=0,u=0,skipTrips=0;
-  let down=false,level=floorY,blink=1,blinkIn=random(3,6),meowIn=random(65,115);
+  let down=false,level=floorY,blink=1,blinkIn=random(3,6);
   if(reduced){cat.position.set(pillow[0],bedY,pillow[1]);curl=1;level=bedY;}
   const heart=document.createElement('span');
   heart.className='cat-affection';heart.textContent='♥';heart.hidden=true;
@@ -78,6 +78,7 @@ export async function addCat(scene,reduced,sound){
   function pet(){
     if(document.hidden||document.querySelector('dialog[open]'))return;
     petTime=1.85;blink=0;
+    sound?.meow();
   }
   const back=new Vector3(),front=new Vector3(),closest=new Vector3();
   function hitDistance(ray){
@@ -160,9 +161,6 @@ export async function addCat(scene,reduced,sound){
       heart.style.left=rect.left+(projected.x+1)*rect.width/2+'px';
       heart.style.top=rect.top+(1-projected.y)*rect.height/2+'px';
       heart.style.opacity=String(Math.min(1,petTime*2.5));
-    }
-    if(sound.enabled()&&state!=='nap'){
-      meowIn-=dt;if(meowIn<=0){sound.meow();meowIn=random(85,155);}
     }
     return true;
   }

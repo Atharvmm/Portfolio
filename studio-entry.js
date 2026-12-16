@@ -34,7 +34,7 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectObject(b
 directory.addEventListener('click',e=>{if(e.target===directory)directory.close();});
 async function explore(view='room'){
   try{
-    const {createView}=await import('./studio-view.js?v=5');
+    const {createView}=await import('./studio-view.js?v=6');
     room=await createView($('#gl'),selectObject,roomSound);
     viewer.hidden=false;
     room.show(view);
@@ -50,35 +50,40 @@ async function explore(view='room'){
 $('#reset-view').onclick=()=>room?.go('room');
 const audio=new Audio('./public/audio/lofi.mp3');audio.preload='none';audio.loop=true;audio.volume=.32;
 const music=$('#music');
-let soundContext,sample,voice;
+let soundContext,samplePromise,meowClip,voice;
 function prepareMeow(){
   try{
     soundContext??=new AudioContext();
     soundContext.resume().catch(()=>{});
-    sample??=fetch('./public/audio/cat.mp3').then(r=>{
+    samplePromise??=fetch('./public/audio/cat.mp3').then(r=>{
       if(!r.ok)throw new Error('Cat sound unavailable');
       return r.arrayBuffer();
-    }).then(bytes=>soundContext.decodeAudioData(bytes)).catch(()=>{sample=null;return null;});
+    }).then(bytes=>soundContext.decodeAudioData(bytes)).then(clip=>{meowClip=clip;return clip;}).catch(()=>{samplePromise=null;return null;});
   }catch{/* Music remains available on devices without Web Audio. */}
 }
+function startMeow(clip){
+  if(!clip||!soundContext||document.hidden||document.querySelector('dialog[open]'))return;
+  if(voice){try{voice.stop();}catch{/* The previous meow already ended. */}voice=null;}
+  const source=soundContext.createBufferSource();
+  const gain=soundContext.createGain();
+  gain.gain.value=.23;source.buffer=clip;source.connect(gain);gain.connect(soundContext.destination);
+  source.onended=()=>{source.disconnect();gain.disconnect();if(voice===source)voice=null;};
+  source.start();
+  voice=source;
+}
 const roomSound={
-  enabled:()=>!audio.paused&&!audio.ended,
-  async meow(){
-    const clip=await sample;
-    if(!clip||audio.paused||document.hidden||document.querySelector('dialog[open]'))return;
-    voice=soundContext.createBufferSource();
-    const gain=soundContext.createGain();
-    gain.gain.value=.23;voice.buffer=clip;voice.connect(gain);gain.connect(soundContext.destination);
-    const source=voice;
-    source.onended=()=>{source.disconnect();gain.disconnect();if(voice===source)voice=null;};
-    source.start();
+  meow(){
+    prepareMeow();
+    if(meowClip)startMeow(meowClip);
+    else samplePromise?.then(startMeow);
   }
 };
-function paintAudio(){if(audio.paused&&voice){voice.stop();voice=null;}music.setAttribute('aria-pressed',String(!audio.paused));music.setAttribute('aria-label',audio.paused?'Play lo-fi and room sounds':'Pause lo-fi and room sounds');}
+function paintAudio(){music.setAttribute('aria-pressed',String(!audio.paused));music.setAttribute('aria-label',audio.paused?'Play lo-fi and room sounds':'Pause lo-fi and room sounds');}
 async function play(){prepareMeow();try{await audio.play();localStorage.setItem('atharv-room-music','on');}catch{status.textContent='The lo-fi track could not play.';status.hidden=false;}}
 music.onclick=()=>{if(audio.paused)play();else{audio.pause();localStorage.setItem('atharv-room-music','off');}};
 audio.onplay=audio.onpause=paintAudio;
 if(localStorage.getItem('atharv-room-music')==='on')addEventListener('click',e=>{if(!music.contains(e.target)&&audio.paused&&localStorage.getItem('atharv-room-music')==='on')play();},{once:true});
+prepareMeow();
 const params=new URLSearchParams(location.search);
 explore(params.get('view')||'room');
 if(params.has('record')){
