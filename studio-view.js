@@ -1,6 +1,6 @@
 import * as T from './studio/engine.js';
 import { vantages } from './layout.js';
-import { bindInteraction } from './interact.js';
+import { bindInteraction } from './interact.js?v=3';
 
 
 export async function createView(canvas, openHot) {

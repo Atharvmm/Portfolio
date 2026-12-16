@@ -28,7 +28,7 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectObject(b
 directory.addEventListener('click',e=>{if(e.target===directory)directory.close();});
 async function explore(view='room'){
   try{
-    const {createView}=await import('./studio-view.js');
+    const {createView}=await import('./studio-view.js?v=3');
     room=await createView($('#gl'),selectObject);
     viewer.hidden=false;
     room.show(view);

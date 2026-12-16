@@ -139,7 +139,7 @@ function editorTex() {
     g.fillRect(0, 0, w, 70);
     g.fillStyle = '#f2f4f8';
     g.font = '700 78px ui-monospace, monospace';
-    g.fillText('Purplle', 500, 175);
+    g.fillText('Work and Projects', 500, 175);
     g.font = '700 46px ui-monospace, monospace';
     ['Fulcrum', 'Martech', 'Pricing', 'Intern'].forEach((line, i) => {
       if (i === 0) { g.fillStyle = '#2f3644'; g.fillRect(16, 100, 428, 78); }

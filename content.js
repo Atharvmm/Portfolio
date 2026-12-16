@@ -1,4 +1,4 @@
-// Copy is taken from Resume.md. Board marks and a coursework list are not in that file, so they are not invented here.
+// Copy is taken from Resume.md, plus the school marks Atharv supplied.
 
 export const CERTS = [
   { id: 'cert-dsa', title: 'Data Structures', detail: 'University of California San Diego, on Coursera. May 2024.' },
@@ -41,8 +41,9 @@ export const BOOKS = {
   'book-school': {
     title: 'School and high school',
     lines: [
-      'The years before college: school, then higher secondary, then the engineering degree.',
-      'This resume lists the degree, the honours, and the CGPA. It does not list class 10 or class 12 board marks, so those scores are not printed here.',
+      '10th Standard: 90%, board SSC, Maharashtra.',
+      '12th Standard: 95.5%, board SSC, Maharashtra.',
+      'JEE Mains: 94.3%.',
     ],
   },
 }

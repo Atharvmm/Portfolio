@@ -2,7 +2,7 @@
 import { BOOKS, CERTS, DRAMA, PHONE, SKILL_COPY } from './content.js';
 
 const NAMES = {
-  pc: 'Work and projects',
+  pc: 'Work and Projects',
   phone: 'Phone',
   drama: DRAMA.title,
   speaker: 'Play / pause lo-fi',
