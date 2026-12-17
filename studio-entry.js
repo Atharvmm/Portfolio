@@ -1,6 +1,6 @@
-import {openHot, bindCamera, mountUi} from './ui.js?v=terminal';
+import {openHot, bindCamera, mountUi, confirmLeave} from './ui.js?v=handset';
 import {createSkillDrawers} from './skill-drawers.js';
-import {BOOKS, CERTS} from './content.js';
+import {BOOKS, CERTS, PHONE} from './content.js';
 
 
 const $=s=>document.querySelector(s);
@@ -36,7 +36,7 @@ function showDrawers(id){
 }
 touch.onclick=()=>{
   const active=touch.getAttribute('aria-pressed')!=='true';
-  if(!active&&!drawerNote.hidden)room?.go('room');
+  if(!active&&(!drawerNote.hidden||document.body.classList.contains('using-handset')))room?.go('room');
   setTouch(active);
 };
 $('#mobile-reset').onclick=()=>room?.go('room');
@@ -46,9 +46,20 @@ mobileControls.querySelectorAll('[data-zoom]').forEach(button=>{
 bindCamera((view,seconds)=>{if(!viewer.hidden)room?.go(view,seconds);},(id,show)=>{
   if(!room||viewer.hidden){show();return;}
   if(mobile.matches)$('.scene').scrollIntoView({block:'start',behavior:'instant'});
+  if(id==='phone'&&mobile.matches)setTouch(true);
   room.visit(id,show);
 });
 mountUi();
+for(const app of PHONE){
+  const button=document.createElement('button'),icon=new Image();
+  button.type='button';button.setAttribute('aria-label',app.name);
+  icon.src=app.icon;icon.alt='';
+  button.append(icon,document.createTextNode(app.name));
+  button.onclick=()=>confirmLeave(app);
+  $('#handset-apps').append(button);
+}
+$('#leave-handset').onclick=()=>room.go('room');
+
 const lists={
   education:['Education',Object.entries(BOOKS).map(([id,row])=>[id,row.title])],
   certs:['Certificates',CERTS.map(row=>[row.id,row.title])]
@@ -76,7 +87,7 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectObject(b
 directory.addEventListener('click',e=>{if(e.target===directory)directory.close();});
 async function explore(view='room'){
   try{
-    const {createView}=await import('./studio-view.js?v=13');
+    const {createView}=await import('./studio-view.js?v=16');
     room=await createView($('#gl'),selectObject,roomSound,announceDrawer);
     viewer.hidden=false;
     room.show(view);

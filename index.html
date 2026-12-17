@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atharv Mundhe — The Workspace</title><meta name="description" content="Explore Atharv Mundhe’s software engineering work, projects and interests inside his Blender-built Mumbai studio.">
-<link rel="stylesheet" href="./portfolio.css"><link rel="stylesheet" href="./studio.css"><link rel="stylesheet" href="./drawers-mobile.css?v=13"></head><body>
+<link rel="stylesheet" href="./portfolio.css"><link rel="stylesheet" href="./studio.css"><link rel="stylesheet" href="./drawers-mobile.css?v=15"></head><body>
 <header class="topbar"><a class="home" href="./" aria-label="Atharv Mundhe, home"><b>am<span>.</span></b><span>Atharv Mundhe</span></a>
 
 <div class="room-tools"><span class="rule"></span> The workspace <span class="caption-sep">/</span> <span id="gesture">Isometric view</span><button id="reset-view" hidden>Reset view</button></div><a class="mobile-index" href="#room-index">Room index ↓</a></header>
@@ -10,8 +10,9 @@
 <p class="bio">I build scalable backend systems at Purplle.com in Mumbai. Select an object in my room to explore my work, my toolkit, and life beyond code.</p>
 <a class="enter" href="./profile.html">Text version <span aria-hidden="true">→</span></a>
 </div>
-<figure class="scene"><div id="plate"><div class="room-preview"><img src="./studio/atelier.webp?v=clay" width="1480" height="1270" alt="Cutaway of Atharv’s room with a walnut desk, skill cabinet, framed playbill and a city window above the bed.">
-<button class="pin" data-open="carrom" style="--x:47.68%;--y:80.10%" aria-label="Play carrom"><span>Play carrom</span></button><button class="pin" data-open="pc" style="--x:30.639%;--y:35.892%" aria-label="Work and Projects"><span>Work and Projects</span></button><button class="pin" data-menu="skills" style="--x:53%;--y:25%" aria-label="Skill library"><span>Skill library</span></button><button class="pin" data-open="drama" style="--x:14.8%;--y:38.6%" aria-label="Theatre"><span>Theatre</span></button><button class="pin" data-open="phone" style="--x:71.349%;--y:65.144%" aria-label="Contact"><span>Contact</span></button><button class="pin" data-menu="certs" style="--x:38.9%;--y:39%" aria-label="Certificates"><span>Certificates</span></button><button class="pin" data-menu="education" style="--x:28%;--y:23.9%" aria-label="Education"><span>Education</span></button><button class="pin" data-open="speaker" style="--x:24%;--y:46%" aria-label="Toggle lo-fi"><span>Lo-fi</span></button></div><div id="viewer" hidden><canvas id="gl" tabindex="0" aria-label="Interactive 3D room. Drag to orbit, scroll to zoom, press P to pet the cat, or use the room index below."></canvas></div></div>
+<figure class="scene"><div id="plate"><div class="room-preview"><img src="./studio/atelier.webp?v=wide" width="1480" height="1270" alt="Cutaway of Atharv’s room with a walnut desk, skill cabinet, framed playbill and a city window above the bed.">
+<button class="pin" data-open="carrom" style="--x:47.68%;--y:80.10%" aria-label="Play carrom"><span>Play carrom</span></button><button class="pin" data-open="pc" style="--x:30.639%;--y:35.892%" aria-label="Work and Projects"><span>Work and Projects</span></button><button class="pin" data-menu="skills" style="--x:53%;--y:25%" aria-label="Skill library"><span>Skill library</span></button><button class="pin" data-open="drama" style="--x:14.8%;--y:38.6%" aria-label="Theatre"><span>Theatre</span></button><button class="pin" data-open="phone" style="--x:71.349%;--y:65.144%" aria-label="Contact"><span>Contact</span></button><button class="pin" data-menu="certs" style="--x:38.9%;--y:39%" aria-label="Certificates"><span>Certificates</span></button><button class="pin" data-menu="education" style="--x:28%;--y:23.9%" aria-label="Education"><span>Education</span></button><button class="pin" data-open="speaker" style="--x:24%;--y:46%" aria-label="Toggle lo-fi"><span>Lo-fi</span></button></div><div id="viewer" hidden><canvas id="gl" tabindex="0" aria-label="Interactive 3D room. Drag to orbit, scroll to zoom, press P to pet the cat, or use the room index below."></canvas><nav id="handset-apps" aria-label="Contact options" hidden></nav></div></div>
+<button id="leave-handset" type="button" hidden>Back to room</button>
 <p id="drawer-note" role="status" hidden></p>
 <div class="mobile-room-controls" hidden>
   <button id="room-touch" aria-pressed="false">Explore 3D room</button>
@@ -78,4 +79,4 @@
       <button type="button" data-go>Open</button>
     </div>
   </dialog>
-<p role="status" id="status" hidden></p><script type="module" src="./studio-entry.js?v=13"></script></body></html>
+<p role="status" id="status" hidden></p><script type="module" src="./studio-entry.js?v=16"></script></body></html>

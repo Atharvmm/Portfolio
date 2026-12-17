@@ -1,5 +1,5 @@
 import {readingSurface} from './surfaces.js';
-import { createRoomDrawers } from './room-drawers.js?v=5';
+import { createRoomDrawers } from './room-drawers.js?v=6';
 import { addCat } from './cat.js?v=6';
 import * as T from './studio/engine.js';
 import { vantages } from './layout.js';
@@ -36,7 +36,7 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
   sun.shadow.normalBias=.006;
   scene.add(ambient,sun,sun.target);
   let model;
-  try { model=(await new T.GLTFLoader().loadAsync('./studio/atelier.glb?v=clay')).scene; }
+  try { model=(await new T.GLTFLoader().loadAsync('./studio/atelier.glb?v=wide')).scene; }
   catch(error) { controls.dispose(); renderer.dispose(); throw error; }
   model.traverse(object=>{
     if (!object.isMesh) return;
@@ -54,9 +54,9 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
   const drawers=createRoomDrawers({model,camera,canvas,controls,reduced,announce:announceDrawer,
     invalidate:()=>{needsRender=true;},
     hideTip:()=>{document.getElementById('tip').hidden=true;},
-    focus:(pos,tgt)=>{
+    focus:(pos,tgt,extraWidth=0)=>{
       const aim=new T.Vector3(...tgt),direction=new T.Vector3(...pos).sub(aim).normalize();
-      const distance=Math.max(1.18,.55/(Math.tan(camera.fov*Math.PI/360)*camera.aspect));
+      const distance=Math.max(1.18,(.55+extraWidth/2)/(Math.tan(camera.fov*Math.PI/360)*camera.aspect));
       views.drawer={pos:aim.clone().addScaledVector(direction,distance).toArray(),tgt};
       go('drawer',.85);
     }
@@ -71,12 +71,14 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
     }
   });
   canvas.addEventListener('keydown',e=>{
+    if(current==='handset'&&e.key==='Escape'){go('room');return;}
     if(surface&&e.key==='Escape'){go('room');return;}
     if(drawers.isOpen && e.key==='Escape'){e.preventDefault();go('cabinet',.6);return;}
     if(drawers.keyboard(e.key)){e.preventDefault();return;}
     if(e.key.toLowerCase()==='p'&&!e.repeat)resident?.pet();
   });
   const views=vantages();
+  views.handset={pos:[4.03,1.58,2.37],tgt:[3.72,.69,1.49]};
   views.desk={pos:[2,1.65,1.77],tgt:[.35,1.18,1.39]};
   views.masks={pos:[1.5,1.65,3.13],tgt:[.06,1.64,2.67]};
   views.books={pos:[1.18,1.23,.97],tgt:[.55,.94,.80]};
@@ -100,10 +102,27 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
     if(axis==='y')pos.z+=.0001;
     views.read={pos:pos.toArray(),tgt:center};
   }
+  const apps=document.querySelector('#handset-apps'),leave=document.querySelector('#leave-handset');
+  const screenCorners=[[3.665,.690,1.376],[3.775,.690,1.376],[3.665,.690,1.604]].map(p=>new T.Vector3(...p));
+  function alignHandset(){
+    // Homogeneous screen coordinates keep the app grid flush with the glass at any angle.
+    const points=screenCorners.map(point=>{
+      const depth=-point.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      const ndc=point.clone().project(camera);
+      return [(1+ndc.x)*canvas.clientWidth*.5*depth,(1-ndc.y)*canvas.clientHeight*.5*depth,depth];
+    });
+    const [a,b,c]=points;
+    const column=(point,size)=>point.map((v,i)=>(v-a[i])/size/a[2]);
+    const [xx,xy,xw]=column(b,220),[yx,yy,yw]=column(c,456);
+    apps.style.transform='matrix3d('+[xx,xy,0,xw,yx,yy,0,yw,0,0,1,0,a[0]/a[2],a[1]/a[2],0,1].join(',')+')';
+  }
+  apps.addEventListener('keydown',e=>{if(e.key==='Escape')go('room');});
   function visit(id,show){
     if(id==='phone'){
-      go('bed',1.6);
-      show();
+      go('handset',1.15,()=>{
+        alignHandset();apps.hidden=false;leave.hidden=false;
+        apps.querySelector('button')?.focus({preventScroll:true});
+      });
       return;
     }
     const face=readingSurface(id);
@@ -135,12 +154,35 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
   model.traverse(o=>{if(o.isMesh)surfaces.push(o);});
   const clamp=(value,lo,hi)=>Math.max(lo,Math.min(value,hi));
   function zoomAt(clientX,clientY,factor,requireSurface=true){
-    if(!active || flight || surface || !camera.view)return;
+    if(!active || surface || !camera.view || !(factor>0) || !Number.isFinite(factor))return;
+    const cabinet=current==='cabinet';
+    if(flight){
+      if(!cabinet)return;
+      flight=null;
+    }
     const r=canvas.getBoundingClientRect();
     const x=clientX-r.left, y=clientY-r.top;
-    const old=camera.zoom, zoom=clamp(old*factor,1,cabinetView(current)?1.32:3.2);
+    const old=camera.zoom;
+    let requested=old*factor;
+    if(cabinet){
+      // A closed drawer leaves the camera at the cabinet, already at lens zoom 1.
+      // Spend outward gestures on camera distance once the lens reaches that limit.
+      const outward=camera.position.clone().sub(controls.target);
+      const distance=outward.length();
+      const cabinetDistance=new T.Vector3(...views.cabinet.pos).distanceTo(new T.Vector3(...views.cabinet.tgt));
+      if(distance>0 && (requested<1 || (factor>1 && distance>cabinetDistance))){
+        const next=requested<1
+          ? Math.min(controls.maxDistance,distance/requested)
+          : Math.max(cabinetDistance,distance/requested);
+        camera.position.copy(controls.target).addScaledVector(outward,next/distance);
+        camera.updateMatrixWorld();
+        requested=requested<1?1:requested*next/distance;
+        needsRender=true;
+      }
+    }
+    const zoom=clamp(requested,1,current==='drawer'?1.32:3.2);
     if(zoom===old)return;
-    if(zoom>old && requireSurface){
+    if(zoom>old && requireSurface && !cabinet){
       ray.setFromCamera({x:2*x/r.width-1,y:1-2*y/r.height},camera);
       if(!ray.intersectObjects(surfaces.filter(o=>o.visible),false).length)return;
     }
@@ -149,31 +191,31 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
       const value=previous+(zoom/old-1)*(cursor-size/2+previous);
       return clamp(value,base*zoom-(zoom-1)*size/2,base*zoom+(zoom-1)*size/2);
     }
-    const ox=offset(x,r.width,camera.view.offsetX,cabinetView(current)?0:baseX);
-    const oy=offset(y,r.height,camera.view.offsetY,cabinetView(current)?0:baseY);
+    const ox=offset(x,r.width,camera.view.offsetX,(cabinetView(current)||current==='handset')?0:baseX);
+    const oy=offset(y,r.height,camera.view.offsetY,(cabinetView(current)||current==='handset')?0:baseY);
     camera.zoom=zoom;
     camera.setViewOffset(r.width,r.height,ox,oy,r.width,r.height);
     needsRender=true;
   }
-  canvas.addEventListener('wheel',e=>{
+  for(const target of [canvas,document.querySelector('#handset-apps')])target.addEventListener('wheel',e=>{
     e.preventDefault();
     const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
     zoomAt(e.clientX,e.clientY,Math.exp(-clamp(pixels,-180,180)*.0025));
   },{passive:false});
   let pinch=0;
   function span(a,b){return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);}
-  canvas.addEventListener('touchstart',e=>{
+  for(const target of [canvas,apps])target.addEventListener('touchstart',e=>{
     pinch=e.touches.length===2?span(...e.touches):0;
   },{passive:true});
-  canvas.addEventListener('touchmove',e=>{
+  for(const target of [canvas,apps])target.addEventListener('touchmove',e=>{
     if(e.touches.length!==2 || !pinch)return;
     e.preventDefault();
     const [a,b]=e.touches, next=span(a,b);
     zoomAt((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,next/pinch);
     pinch=next;
   },{passive:false});
-  canvas.addEventListener('touchend',()=>{pinch=0;});
-  canvas.addEventListener('touchcancel',()=>{pinch=0;});
+  for(const target of [canvas,apps])target.addEventListener('touchend',()=>{pinch=0;});
+  for(const target of [canvas,apps])target.addEventListener('touchcancel',()=>{pinch=0;});
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -221,7 +263,7 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
       else go(current,0);
     }
   }
-  function go(name,secs=1){
+  function go(name,secs=1,onArrival=null){
     if(!views[name])return;
     if(name!=='read'&&surface){
       controls.enabled=true;surface=null;arrival=null;
@@ -230,27 +272,30 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
       document.body.classList.remove('reading-object');
     }
     if(name!=='drawer'&&drawers.isOpen)drawers.close();
+    document.body.classList.toggle('viewing-cabinet',name==='cabinet'&&current!=='drawer');
     current=name;
+    document.body.classList.toggle('using-handset',name==='handset');
+    apps.hidden=true;leave.hidden=true;
     const v=views[name],end=new T.Vector3(...v.pos),aim=new T.Vector3(...v.tgt);
     const view=camera.view;
-    flight={start:performance.now(),duration:reduced?0:secs*1000,from:camera.position.clone(),target:controls.target.clone(),end,aim,
+    flight={onArrival,start:performance.now(),duration:reduced?0:secs*1000,from:camera.position.clone(),target:controls.target.clone(),end,aim,
       zoom:camera.zoom,ox:view?.offsetX||0,oy:view?.offsetY||0};
     needsRender=true;
   }
   function draw(now){
     if(!active)return;
     const travelling=!!flight;
-    let landed=false;
+    let landed=false,afterRender=null;
     if(flight){
       const u=flight.duration?clamp((now-flight.start)/flight.duration,0,1):1,t=u*u*(3-2*u);
-      const centered=cabinetView(current)||current==='read';
+      const centered=cabinetView(current)||current==='read'||current==='handset';
       camera.zoom=flight.zoom+(1-flight.zoom)*t;
       const ox=flight.ox*(1-t)+(centered?0:baseX)*t,oy=flight.oy*(1-t)+(centered?0:baseY)*t;
       camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,ox,oy,canvas.clientWidth,canvas.clientHeight);
       camera.position.lerpVectors(flight.from,flight.end,t);
       controls.target.lerpVectors(flight.target,flight.aim,t);
       camera.lookAt(controls.target);camera.updateMatrixWorld();
-      if(u===1){flight=null;landed=true;}
+      if(u===1){afterRender=flight.onArrival;flight=null;landed=true;}
       needsRender=true;
     }
     for(const {mesh,x} of bookParts){
@@ -258,13 +303,16 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
       if(mesh.position.x!==end){mesh.position.x=landed||Math.abs(end-mesh.position.x)<.0003?end:mesh.position.x+(end-mesh.position.x)*.16;needsRender=true;}
     }
     if(drawers.update(Math.min((now-last)/1000,.035),current!=='drawer'||!flight))needsRender=true;
-    controls.target.clamp(new T.Vector3(0,.1,0),new T.Vector3(4.4,2.65,3.5));if(!travelling&&!surface)controls.update();hover.update(Math.min((now-last)/1000,.05));last=now;
+    controls.target.clamp(new T.Vector3(0,.1,0),new T.Vector3(4.4,2.65,3.5));if(!travelling&&!surface&&current!=='handset')controls.update();hover.update(Math.min((now-last)/1000,.05));last=now;
     if(resident && now-catFrame>=1000/24){
       const dt=Math.min((now-catFrame)/1000,.08);catFrame=now;
       if(resident.update(dt,camera,canvas))needsRender=true;
     }
+    const needsHandsetLayout=needsRender||!!flight;
     if(needsRender||flight){for(const o of walls)o.visible=o.userData.wall==='left'?camera.position.x>-.02:camera.position.z>-.02;
       renderer.render(scene,camera);needsRender=false;}
+    if(afterRender)afterRender();
+    else if(!apps.hidden&&needsHandsetLayout)alignHandset();
     if(surface&&!flight){
       mountSurface();
       if(arrival){
@@ -275,7 +323,7 @@ export async function createView(canvas, openHot, sound, announceDrawer) {
     }
     frameId=requestAnimationFrame(draw);
   }
-  controls.addEventListener('start',()=>{if(surface)return;flight=null;if(!cabinetView(current))current='manual';});
+  controls.addEventListener('start',()=>{if(surface||current==='handset')return;flight=null;if(!cabinetView(current))current='manual';});
   new ResizeObserver(()=>{if(active)resize();}).observe(canvas);
   addEventListener('keydown',e=>{if(active && !document.querySelector('dialog[open]') && !e.target.matches('input,textarea') && /^[1-7]$/.test(e.key))go(Object.keys(views)[Number(e.key)-1]);});
   return {go,visit,openDrawer:drawers.open,zoom(factor){

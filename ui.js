@@ -175,7 +175,7 @@ function renderPhone() {
   }
 }
 
-function confirmLeave(app) {
+export function confirmLeave(app) {
   ask.showModal();
   ask.querySelector('h3').textContent = app.kind === 'mail' ? 'Write to Atharv?' : `Open ${app.name}?`;
   ask.querySelector('p').textContent = app.kind === 'mail'

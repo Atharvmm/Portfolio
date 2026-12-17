@@ -73,7 +73,7 @@ export function createRoomDrawers({model,camera,canvas,controls,reduced,focus,an
     selected=null;
     hideTip();
     const {x,y}=drawer.node.position;
-    focus([x+.13,y+1.00,1.60],[x,y,.68]);
+    focus([x+.13,y+1.00,1.60],[x,y,.68],drawer.node.userData.extraWidth||0);
     announce(id);
     invalidate();
     return true;
@@ -142,7 +142,7 @@ export function createRoomDrawers({model,camera,canvas,controls,reduced,focus,an
 
   function constrain(piece) {
     const p=piece.cube.position;
-    const x=limit(p.x,interior.left+cubeClearance,interior.right-cubeClearance);
+    const x=limit(p.x,interior.left+cubeClearance-(active.node.userData.extraWidth||0)/2,interior.right-cubeClearance+(active.node.userData.extraWidth||0)/2);
     const z=limit(p.z,interior.back+cubeClearance,interior.front-cubeClearance);
     if(x!==p.x)piece.vx*=.2;
     if(z!==p.z)piece.vz*=.2;
@@ -164,7 +164,7 @@ export function createRoomDrawers({model,camera,canvas,controls,reduced,focus,an
     for(const piece of pieces){
       const p=piece.cube.position;
       if(grip?.piece===piece){
-        const x=limit(grip.x,interior.left+cubeClearance,interior.right-cubeClearance);
+        const x=limit(grip.x,interior.left+cubeClearance-(active.node.userData.extraWidth||0)/2,interior.right-cubeClearance+(active.node.userData.extraWidth||0)/2);
         const z=limit(grip.z,interior.back+cubeClearance,interior.front-cubeClearance);
         piece.vx=(x-p.x)*18;
         piece.vz=(z-p.z)*18;
