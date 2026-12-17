@@ -14,7 +14,7 @@ const NAMES = {
   ...Object.fromEntries(PHONE.map((app) => [app.name, app.name])),
 };
 
-export function bindInteraction({ canvas, camera, root, openHot, raycaster, reduced, petDistance=()=>Infinity }) {
+export function bindInteraction({ canvas, camera, root, openHot, raycaster, reduced, petDistance=()=>Infinity, drawerTarget=()=>undefined }) {
   const tip = document.getElementById('tip');
   const hits = [];
   root.traverse((obj) => { if (obj.isMesh && obj.userData.hot) hits.push(obj); });
@@ -22,31 +22,32 @@ export function bindInteraction({ canvas, camera, root, openHot, raycaster, redu
   root.traverse((obj) => { if (obj.userData.interactive) groups.push(obj); });
   let current = null;
   let press = null;
-  const pointer = { x: 0, y: 0 };
   const ndc = { x: 0, y: 0 };
 
   function pick(event) {
     const rect = canvas.getBoundingClientRect();
     ndc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    const visible=hits.filter(o=>o.visible);
     raycaster.setFromCamera(ndc,camera);
+    const drawerHit=drawerTarget(raycaster);
+    if(drawerHit!==undefined)return drawerHit;
+    const visible=hits.filter(o=>o.visible);
     const exact=raycaster.intersectObjects(visible,false)[0];
-    if(petDistance(raycaster.ray)<(exact?.distance??Infinity))return 'pet';
-    if(exact)return exact.object.userData.hot;
-    const smallTargets=visible.filter(o=>/^(cert-|book-)/.test(o.userData.hot));
+    if(petDistance(raycaster.ray)<(exact?.distance??Infinity))return {id:'pet'};
+    if(exact)return {id:exact.object.userData.hot};
+    const smallTargets=visible.filter(o=>/^(cert-|book-|skill-)/.test(o.userData.hot));
     const radius=event.pointerType==='touch'?8:4;
     for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
       raycaster.setFromCamera({x:ndc.x+2*radius*dx/rect.width,y:ndc.y+2*radius*dy/rect.height},camera);
       const nearby=raycaster.intersectObjects(smallTargets,false)[0];
-      if(nearby)return nearby.object.userData.hot;
+      if(nearby)return {id:nearby.object.userData.hot};
     }
     return null;
   }
 
-  function placeTip(event, id) {
-    tip.hidden = false;
-    tip.textContent = NAMES[id] || id;
+  function placeTip(event, title) {
+    tip.textContent=title;
+    tip.hidden=false;
     const pad = 14;
     const x = Math.min(event.clientX + pad, innerWidth - tip.offsetWidth - 8);
     const y = Math.min(event.clientY + pad, innerHeight - tip.offsetHeight - 8);
@@ -55,18 +56,21 @@ export function bindInteraction({ canvas, camera, root, openHot, raycaster, redu
   }
 
   canvas.addEventListener('pointermove', (event) => {
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-    const id = pick(event);
-    canvas.style.cursor = id ? 'pointer' : '';
-    if (id) placeTip(event, id);
-    else tip.hidden = true;
-    current = id;
+    const target=pick(event);
+    canvas.style.cursor=target?.id?'pointer':target?.title?'grab':'';
+    let title=target?.title;
+    if(title===undefined&&target?.id){
+      const name=NAMES[target.id]||target.id;
+      title=target.id.startsWith('skill-')?'Open '+name+' drawer':name;
+    }
+    if(title)placeTip(event,title);
+    else tip.hidden=true;
+    current=target?.id??null;
   });
   canvas.addEventListener('pointerleave', () => { current = null; tip.hidden = true; canvas.style.cursor = ''; });
-  canvas.addEventListener('pointerdown', (event) => { press = event.isPrimary ? [event.clientX, event.clientY, pick(event)] : null; });
+  canvas.addEventListener('pointerdown', (event) => { press = event.isPrimary ? [event.clientX, event.clientY, pick(event)?.id] : null; });
   canvas.addEventListener('pointerup', (event) => {
-    const id = press && Math.hypot(event.clientX - press[0], event.clientY - press[1]) <= 10 ? pick(event) : null;
+    const id = press && Math.hypot(event.clientX - press[0], event.clientY - press[1]) <= 10 ? pick(event)?.id : null;
     press = null;
     if (event.pointerType === 'touch') current = null;
     if (id) {

@@ -1,18 +1,60 @@
-import {openHot, bindCamera, mountUi} from './ui.js';
-import {BOOKS, CERTS, SKILL_COPY} from './content.js';
+import {openHot, bindCamera, mountUi} from './ui.js?v=terminal';
+import {createSkillDrawers} from './skill-drawers.js';
+import {BOOKS, CERTS} from './content.js';
 
 
 const $=s=>document.querySelector(s);
 const viewer=$('#viewer'), directory=$('#directory'), status=$('#status');
 let room;
-bindCamera((view,seconds)=>{if(!viewer.hidden)room?.go(view,seconds);});
+const openDrawers=createSkillDrawers($('#skill-drawers'));
+const mobile=matchMedia('(max-width: 700px)');
+const touch=$('#room-touch'), mobileControls=$('.mobile-room-controls'), hint=$('.mobile-gesture');
+function setTouch(active){
+  viewer.classList.toggle('touch-active',active);
+  touch.setAttribute('aria-pressed',String(active));
+  touch.textContent=active?'Done exploring':'Explore 3D room';
+  hint.hidden=!active;
+  mobileControls.querySelectorAll('button:not(#room-touch)').forEach(button=>button.hidden=!active);
+}
+setTouch(false);
+const drawerNote=$('#drawer-note');
+function announceDrawer(id,skill){
+  drawerNote.hidden=!id;
+  if(id)drawerNote.textContent=skill
+    ? skill+' · Tap the drawer pull to close'
+    : 'Drag the cubes · Tap the drawer pull to close';
+}
+function showDrawers(id){
+  if(!room){openDrawers(id);return;}
+  if(id){
+    if(!room.openDrawer(id)){openDrawers(id);return;}
+  }else room.go('cabinet');
+  if(mobile.matches){
+    setTouch(true);
+    $('.scene').scrollIntoView({block:'nearest',behavior:'instant'});
+  }
+}
+touch.onclick=()=>{
+  const active=touch.getAttribute('aria-pressed')!=='true';
+  if(!active&&!drawerNote.hidden)room?.go('room');
+  setTouch(active);
+};
+$('#mobile-reset').onclick=()=>room?.go('room');
+mobileControls.querySelectorAll('[data-zoom]').forEach(button=>{
+  button.onclick=()=>room?.zoom(Number(button.dataset.zoom));
+});
+bindCamera((view,seconds)=>{if(!viewer.hidden)room?.go(view,seconds);},(id,show)=>{
+  if(!room||viewer.hidden){show();return;}
+  if(mobile.matches)$('.scene').scrollIntoView({block:'start',behavior:'instant'});
+  room.visit(id,show);
+});
 mountUi();
 const lists={
-  skills:['Skill library',Object.entries(SKILL_COPY).map(([id,row])=>[id,row.title])],
   education:['Education',Object.entries(BOOKS).map(([id,row])=>[id,row.title])],
   certs:['Certificates',CERTS.map(row=>[row.id,row.title])]
 };
 function menu(key){
+  if(key==='skills'){showDrawers();return;}
   const [title,rows]=lists[key];
   directory.querySelector('h2').textContent=title;
   $('#entries').replaceChildren(...rows.map(([id,title])=>{
@@ -29,17 +71,25 @@ async function playCarrom(){
   carrom??=createCarrom($('#carrom'));
   if(!$('#carrom').open)carrom();
 }
-function selectObject(id){if(id==='carrom'){playCarrom();return;}if(id==='speaker')music.click();else openHot(id);}
+function selectObject(id){if(id.startsWith('skill-')){showDrawers(id);return;}if(id==='carrom'){playCarrom();return;}if(id==='speaker')music.click();else openHot(id);}
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectObject(b.dataset.open));
 directory.addEventListener('click',e=>{if(e.target===directory)directory.close();});
 async function explore(view='room'){
   try{
-    const {createView}=await import('./studio-view.js?v=6');
-    room=await createView($('#gl'),selectObject,roomSound);
+    const {createView}=await import('./studio-view.js?v=13');
+    room=await createView($('#gl'),selectObject,roomSound,announceDrawer);
     viewer.hidden=false;
     room.show(view);
     $('.room-preview').hidden=true;
-    $('#gesture').textContent='Drag to orbit · Scroll to zoom';
+    const showGesture=()=>{
+      $('#gesture').textContent=mobile.matches?'Interactive room':'Drag to orbit · Scroll to zoom';
+      $('#gl').setAttribute('aria-label',mobile.matches
+        ? 'Interactive 3D room. Enable touch controls to orbit and zoom, or use the room index.'
+        : 'Interactive 3D room. Drag to orbit, scroll to zoom, press P to pet the cat, or use the room index below.');
+    };
+    mobile.addEventListener('change',showGesture);
+    showGesture();
+    mobileControls.hidden=false;
     $('#reset-view').hidden=false;
   }catch(error){
     console.warn('Room preview active:',error);

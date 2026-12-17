@@ -6,12 +6,12 @@ const vscode = document.getElementById('vscode');
 const phone = document.getElementById('phone');
 const ask = document.getElementById('ask');
 let fly = () => {};
-let term = { tree: 'experience', file: TREES.experience.files[0], lines: ['Type ls, or cd personal. cd and a folder name opens it.'] };
+let visit=(id,show)=>show();
+let term = { tree: 'experience', file: TREES.experience.files[0], lines: [] };
 const history = [];
 let hist = -1;
-const CHIPS = ['ls', 'cd personal', 'cd experience', 'cd ..', 'help', 'clear'];
 
-export function bindCamera(flyTo) { fly = flyTo; }
+export function bindCamera(flyTo,visitObject) { fly = flyTo; if(visitObject)visit=visitObject; }
 
 function closeAll() {
   panel.hidden = true;
@@ -21,41 +21,39 @@ function closeAll() {
 }
 
 export function openHot(id) {
+  visit(id,()=>present(id));
+}
+
+function present(id) {
   closeAll();
   detail.setAttribute('aria-label',id==='phone'?'Contact Atharv':'Portfolio details');
   if(!detail.open) detail.showModal();
   if (id === 'pc') {
     vscode.hidden = false;
     renderCode();
-    fly('desk', 1.6);
-    requestAnimationFrame(() => vscode.querySelector('input').focus());
+    vscode.querySelector('.code-close').focus({preventScroll:true});
     return;
   }
   if (id === 'phone') {
     renderPhone();
     phone.hidden = false;
-    fly('bed', 1.6);
     return;
   }
   if (id === 'drama') {
     showPaper(DRAMA.title, DRAMA.lines, 'Theatre');
-    fly('masks', 1.5);
     return;
   }
   if (BOOKS[id]) {
     showPaper(BOOKS[id].title, BOOKS[id].lines, 'Education',Object.keys(BOOKS),id);
-    fly('certs', 1.5);
     return;
   }
   if (SKILL_COPY[id]) {
     showPaper(SKILL_COPY[id].title, SKILL_COPY[id].lines, 'Skill library',Object.keys(SKILL_COPY),id);
-    fly('shelf', 1.5);
     return;
   }
   const cert = CERTS.find((item) => item.id === id);
   if (cert) {
     showPaper(cert.title, [cert.detail], 'Certificate',CERTS.map(c=>c.id),id);
-    fly('books', 1.5);
   }
 }
 
@@ -107,7 +105,7 @@ function showPaper(title, lines, section, items=[],id) {
 
 function renderCode() {
   const tree = TREES[term.tree];
-  vscode.querySelector('[data-tree]').textContent = tree.prompt;
+  vscode.querySelector('[data-tree]').value = term.tree;
   const list = vscode.querySelector('[data-files]');
   list.innerHTML = '';
   for (const file of tree.files) {
@@ -120,11 +118,10 @@ function renderCode() {
   }
   vscode.querySelector('[data-doc]').textContent = term.file ? term.file.body : tree.intro;
   vscode.querySelector('[data-tab]').textContent = term.file ? term.file.file : 'welcome';
-  const pager=vscode.querySelector('[data-file-pager]');
-  pager.replaceChildren();
-  if(term.file && tree.files.length>1)pager.append(itemPager(tree.files,term.file,file=>{term.file=file;renderCode();}));
   const log = vscode.querySelector('[data-log]');
   log.textContent = term.lines.join('\n');
+  log.hidden=!term.lines.length;
+  log.scrollTop=log.scrollHeight;
   vscode.querySelector('[data-prompt]').textContent = `atharv@room ${tree.prompt} %`;
 }
 
@@ -215,18 +212,8 @@ export function mountUi() {
     });
   });
   const input = vscode.querySelector('input');
-  const chips = vscode.querySelector('[data-chips]');
-  for (const cmd of CHIPS) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = cmd;
-    button.addEventListener('click', () => { runCommand(cmd); input.focus(); });
-    chips.append(button);
-  }
-  vscode.querySelector('.term').addEventListener('pointerdown', (event) => {
-    if (event.target.closest('button')) return;
-    input.focus();
-  });
+  const folders=vscode.querySelector('[data-tree]');
+  folders.onchange=()=>runCommand('cd '+folders.value);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       const value = input.value;
